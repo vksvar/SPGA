@@ -1,0 +1,39 @@
+clear; clc; close all;
+
+%% --- Load Input Image ---
+I = im2double(imread('03_outdoor_hazy.JPG'));
+%I = im2double(imread('01_hazy.png'));
+%I = imresize(I, [1024, 1024]);
+if size(I,3)==1
+    I = repmat(I,[1 1 3]);
+end
+
+%% --- Parameters ---
+numSuperpixels = 600;        % Number of SLIC superpixels
+lambda_smooth = 0.15;        % Transmission smoothing weight
+patchSize = 15;              % Patch size for dark channel
+
+%% --- Step 1: Compute Dark Channel ---
+dark = darkChannel(I, patchSize);
+
+%% --- Step 2: SLIC Superpixel Segmentation ---
+[labels, N] = superpixels(I, numSuperpixels);
+
+%% --- Step 3: Adaptive Per-Superpixel Atmospheric Light ---
+A = estimateAtmosphericLightAdaptive(I, dark, labels, N);
+
+%% --- Step 4: Estimate Raw Transmission ---
+t_raw = estimateTransmission(I, A, patchSize);
+
+%% --- Step 5: Superpixel-Smoothing of Transmission ---
+t_sp = refineTransmissionSuperpixel(t_raw, labels, N, lambda_smooth);
+
+%% --- Step 6: Recover Scene Radiance ---
+J = recoverScene(I, t_sp, A);
+
+%% --- Display Output ---
+figure; 
+subplot(1,2,1); imshow(I); title('Hazy Input');
+subplot(1,2,2); imshow(J); title('Dehazed Output');
+
+imwrite(J, 'dehazed_superpixel_adaptive.png');

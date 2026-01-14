@@ -1,0 +1,15 @@
+function t_refined = refineTransmissionSuperpixel(t_raw, labels, N, lambda)
+
+% Average transmission inside each superpixel
+meanT = accumarray(labels(:), t_raw(:), [N 1]) ./ ...
+        accumarray(labels(:), 1, [N 1]);
+
+% Reconstruct smoothed transmission
+t_sp = meanT(labels);
+
+% Combine raw + smoothed adaptively
+t_refined = (1 - lambda) * t_raw + lambda * t_sp;
+
+% Avoid too small values
+t_refined = max(t_refined, 0.1);
+end

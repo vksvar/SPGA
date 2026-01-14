@@ -1,0 +1,30 @@
+function A = estimateAtmosphericLightAdaptive(I, dark, labels, N)
+
+[h, w, ~] = size(I);
+A = zeros(1,3);
+
+% Compute mean dark channel per superpixel
+meanDark = accumarray(labels(:), double(dark(:)), [N 1]) ./ ...
+           accumarray(labels(:), 1, [N 1]);
+
+% Rank superpixels by haze intensity
+[~, idx] = sort(meanDark, 'descend');
+
+% Top 5% most hazy superpixels
+k = max(5, round(N * 0.05));
+topIdx = idx(1:k);
+
+% Combine atmospheric light from top superpixels
+A_c = [];
+for i = 1:k
+    mask = labels == topIdx(i);
+    pix = reshape(I(repmat(mask, [1 1 3])), [], 3);
+    [~, pIdx] = max(sum(pix,2));
+    A_c = [A_c; pix(pIdx,:)]; %#ok<AGROW>
+end
+
+%A = max(A_c);   % conservative choice
+A = max(A_c, [], 1);    % pick max for each channel → 1×3
+A = reshape(A, [1 1 3]);   % reshape to 1×1×3 for broadcasting
+
+end

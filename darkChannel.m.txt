@@ -1,0 +1,4 @@
+function dark = darkChannel(I, patchSize)
+    se = strel('square', patchSize);
+    dark = imerode(min(I,[],3), se);
+end

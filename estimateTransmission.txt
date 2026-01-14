@@ -1,0 +1,6 @@
+function t = estimateTransmission(I, A, patchSize)
+    omega = 0.95;
+    normI = bsxfun(@rdivide, I, A);
+    darkNorm = darkChannel(normI, patchSize);
+    t = 1 - omega * darkNorm;
+end
